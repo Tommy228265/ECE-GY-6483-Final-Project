@@ -1,0 +1,7 @@
+bleak>=1.0
+pyserial>=3.5
+numpy
+trimesh
+manifold3d
+scipy
+matplotlib

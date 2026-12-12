@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>SynapSense - one-page description</title>
+<style>
+@page { size: Letter; margin: 0.38in 0.42in; }
+body { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 8.4pt; line-height: 1.32; color: #111; margin: 0; }
+h1 { font-size: 15pt; margin: 0 0 1px 0; color: #12355b; }
+.sub { font-size: 8pt; color: #444; margin-bottom: 4px; }
+.warn { background: #fff3cd; border: 1px solid #e0b84a; padding: 2px 6px; font-size: 7.4pt; margin-bottom: 5px; }
+h2 { font-size: 9pt; color: #fff; background: #12355b; padding: 1px 5px; margin: 5px 0 3px 0; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+p { margin: 0 0 3px 0; }
+ul, ol { margin: 0 0 3px 0; padding-left: 13px; }
+li { margin: 0 0 1px 0; }
+table { border-collapse: collapse; width: 100%; margin: 1px 0 3px 0; }
+td, th { border: 1px solid #bbb; padding: 1px 3px; vertical-align: top; }
+th { background: #e8eef5; text-align: left; }
+.flow { display: flex; gap: 3px; align-items: center; font-size: 7pt; margin: 2px 0 3px 0; }
+.flow div { border: 1px solid #12355b; border-radius: 3px; padding: 2px 3px; background: #eef3f9; text-align: center; flex: 1; }
+.flow span { color: #12355b; font-weight: bold; }
+b.r { color: #b00; } b.g { color: #080; } b.b { color: #04c; } b.y { color: #a80; } b.m { color: #a0a; } b.c { color: #088; }
+code { font-size: 7.2pt; background: #f1f1f1; padding: 0 2px; }
+</style></head><body>
+<h1>SynapSense &mdash; wrist-worn convulsive seizure alert</h1>
+<div class="sub">Seeed XIAO nRF52840 Sense &bull; 6-axis IMU &bull; Bluetooth LE &bull; 3D-printed case on a standard 22&nbsp;mm watch strap &bull; firmware v1.0</div>
+<div class="warn"><b>Educational prototype &mdash; not a medical device.</b> It cannot diagnose epilepsy, does not measure brain activity, will miss some seizures and will sometimes alarm when there is no seizure. Never use it in place of supervision, rescue medication or a care plan from a clinician.</div>
+
+<div class="cols"><div>
+<h2>What it detects</h2>
+<p><b>Target: convulsive seizures</b> &mdash; generalized tonic&ndash;clonic and focal-to-bilateral tonic&ndash;clonic seizures, once the <b>clonic (rhythmic jerking) phase</b> starts. This is where a wrist motion sensor has the strongest evidence.</p>
+<ul>
+<li><b>Seizure alert:</b> sustained (&ge; ~8 s), strong (&ge; 0.4 g RMS), rhythmic movement at 1.8&ndash;9 Hz with wrist rotation. A preceding <b>tonic phase</b> (stiffening with fast 8&ndash;20 Hz tremor) raises confidence.</li>
+<li><b>Information messages:</b> end of the event and its duration; <b>no movement for 30 s after an event</b> (consistent with the post-ictal phase: check on the person); <b>free fall or hard impact followed by 2 s of stillness</b>, reported about 3 s after the impact (possible fall, e.g. atonic/tonic seizure or a trip; the cause cannot be known). <b>During a seizure</b> a fall (free fall &ge; 0.23 s, then impact &ge; 2 g) is reported right away as <i>&ldquo;FALL DURING SEIZURE&rdquo;</i>.</li>
+<li><b>Not detected:</b> absence seizures, focal seizures without large repetitive movement of this arm, isolated myoclonic jerks, events that do not move the instrumented wrist.</li>
+</ul>
+
+<h2>How it works</h2>
+<div class="flow"><div>IMU 52 Hz<br>acc &plusmn;8 g, gyro &plusmn;2000&deg;/s</div><span>&rarr;</span><div>hardware FIFO<br>1 IRQ / s</div><span>&rarr;</span><div>20 s ring buffer<br>on the MCU</div><span>&rarr;</span><div>features<br>4.9 s window, 1 s hop</div><span>&rarr;</span><div>staged detector</div><span>&rarr;</span><div>LED + BLE<br>phone</div></div>
+<ol>
+<li><b>Acquire:</b> the IMU stores samples in its FIFO and wakes the processor once per second (watermark interrupt); the gyroscope is switched on only while the wrist moves.</li>
+<li><b>Pre-process &amp; features</b> (every second, last 256 samples): gravity/bias removed per window; dynamic-acceleration RMS, peak-to-peak, peak |a|, jerk, gyro RMS, <b>dominant frequency</b> (FFT), clonic-band power ratio, <b>periodicity</b> (autocorrelation), tremor ratio, clipping.</li>
+<li><b>Candidate stage:</b> a 0&ndash;100 score (energy 35%, frequency 20%, periodicity 20%, rotation 15%, band ratio 10%) must exceed the threshold (65) together with minimum intensity, frequency and periodicity.</li>
+<li><b>Confirmation:</b> an evidence counter (+1 per candidate second, &minus;1 otherwise) must reach 12 &rarr; <b>PRE-ALERT</b>. After a 10 s cancel window the <b>ALERT</b> is sent automatically &mdash; no response from the wearer is needed.</li>
+<li><b>False-alarm guards:</b> persistence; walking/running recognized (0.6&ndash;2.4 Hz arm swing) and used as context (threshold +10 for 60 s, not a blanket block); one alert per event + 60 s cooldown (hysteresis); a cancel is overridden if the movement continues 30 s; personal calibration (<code>L</code>) and sensitivity (<code>Y1&ndash;3</code>).</li>
+<li><b>Record:</b> each alert stores time, duration, frequency, intensity, confidence and the raw 20 s data window (USB dump <code>D</code>).</li>
+</ol>
+</div><div>
+<h2>Wearing &amp; charging</h2>
+<ul>
+<li>Wear it <b>snug</b> on the arm most affected during seizures (or the dominant arm), LED window facing up. A loose fit weakens the signal.</li>
+<li>Charge through the USB-C opening on the side of the case (the XIAO charge LED is on while charging). The phone gets a warning below 3.5 V. A device fault (sensor, Bluetooth) is reported <b>separately</b> from seizure alerts.</li>
+</ul>
+
+<h2>LED meanings</h2>
+<table>
+<tr><td><b class="g">Green</b> blip every 5 s</td><td>Monitoring, phone not connected</td></tr>
+<tr><td><b class="b">Blue</b> blip every 5 s</td><td>Monitoring, phone connected</td></tr>
+<tr><td><b class="r">Red</b> blinking (2.5 Hz)</td><td><b>Pre-alert</b>: possible seizure. If you are fine, cancel now</td></tr>
+<tr><td><b class="r">Red</b> fast blinking, then slow</td><td><b>Alert sent</b> to the phone (stops after acknowledge)</td></tr>
+<tr><td><b class="y">Yellow</b> flash</td><td>Pre-alert cancelled</td></tr>
+<tr><td><b class="m">Magenta</b> double blip</td><td>Device warning (sensor, battery, possible fall)</td></tr>
+<tr><td><b class="c">Cyan</b> blip every 2 s</td><td>Personal calibration running</td></tr>
+</table>
+
+<h2>Phone connection (no app to install besides a BLE tool)</h2>
+<ol>
+<li>Install <b>nRF Connect</b> (iOS/Android). Scan, connect to <b>SynapSense</b>.</li>
+<li>In the <b>SynapSense</b> service tap <b>subscribe</b> (&darr; with a line) on <b>Event</b> (7B3A0002) and <b>Status</b> (7B3A0003), value format UTF-8. Event shows one short line per event, e.g. <i>&ldquo;SEIZURE ALERT! 5.2Hz 99%&rdquo;</i>, <i>&ldquo;SEIZURE ENDED, lasted 51s&rdquo;</i>, <i>&ldquo;POSSIBLE FALL, 2.3g&rdquo;</i>; Status updates every second, e.g. <i>&ldquo;IDLE 11mg 0.0Hz 91%&rdquo;</i>.</li>
+<li>Optional: <b>Nordic UART Service</b> TX (6E400003) for detailed messages and instructions; <b>Battery Level</b> (0x2A19).</li>
+<li>Send commands by writing text to <b>Command</b> (7B3A0004) or UART RX (6E400002):</li>
+</ol>
+<table>
+<tr><th>Cmd</th><th>Action</th><th>Cmd</th><th>Action</th></tr>
+<tr><td><code>C</code></td><td>cancel pre-alert / acknowledge alert</td><td><code>S</code></td><td>status (state, activity, battery)</td></tr>
+<tr><td><code>E</code></td><td>list recorded events</td><td><code>T</code></td><td>demo: simulated seizure, tagged [DEMO]</td></tr>
+<tr><td><code>L10</code></td><td>learn 10 min of normal activity</td><td><code>Y1</code>&ndash;<code>Y3</code></td><td>sensitivity low / normal / high</td></tr>
+<tr><td><code>W15</code></td><td>cancel window 15 s (3&ndash;60)</td><td><code>X</code></td><td>restart the device (<code>?</code> help)</td></tr>
+</table>
+<p>An optional push-button between pin D1 and GND also cancels / acknowledges.</p>
+<p><b>Spoken alerts (optional):</b> open <b>tommy228265.github.io/synapsense-alerts</b> in the <b>Bluefy</b> browser (iPhone) or Chrome (Android) and tap Connect. It shows a large alert card, speaks the warning every 5 s until someone taps <b>&ldquo;I&rsquo;m OK&rdquo;</b>, keeps technical details under &ldquo;See XIAO board status&rdquo; and has a <b>Restart device</b> button. Keep the page open on screen; disconnect nRF Connect first (one phone at a time).</p>
+
+<h2>Limitations</h2>
+<p>Vigorous rhythmic activities (shaking the hand, intense brushing, some exercise, musical instruments) can trigger a pre-alert: cancel it. Seizures with weak or non-rhythmic arm movement, or a sensor that is loose or not worn, may be missed. Alerts reach a phone only while it is connected and in range (~10 m); there is no automatic caregiver/911 call. Thresholds were tuned on simulated signals and bench tests on the device (shaking, drops) and must be validated with recorded data.</p>
+</div></div>
+</body></html>
