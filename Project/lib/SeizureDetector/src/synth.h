@@ -1,6 +1,5 @@
-// Synthetic wrist-IMU signals at kFs, used by the host unit tests and by the
-// on-device demo mode ("T" command), which replays a simulated tonic-clonic
-// seizure through the real processing chain.
+// Synthetic wrist-IMU signals at kFs, used by the on-device demo mode ("T" command),
+// which replays a simulated tonic-clonic seizure through the real processing chain.
 #pragma once
 
 #include <stdint.h>

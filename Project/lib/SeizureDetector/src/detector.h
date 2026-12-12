@@ -1,5 +1,5 @@
 // Staged convulsive-seizure detector (candidate -> confirmation -> two-stage alert).
-// Portable C++ (no Arduino / mbed), unit-tested on the host.
+// Portable C++ (no Arduino / mbed).
 //
 // Called once per hop (1 s) with the features of the latest 4.9 s window.
 // It turns per-window decisions into events using an evidence integrator

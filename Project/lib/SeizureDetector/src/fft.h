@@ -1,5 +1,4 @@
-// Small in-place radix-2 FFT (float). Portable: no Arduino / mbed dependencies,
-// so the same code runs on the nRF52840 (hardware FPU) and in host unit tests.
+// Small in-place radix-2 FFT (float), run on the nRF52840 hardware FPU.
 #pragma once
 
 #include <stddef.h>
